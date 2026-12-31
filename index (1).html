@@ -13,8 +13,20 @@ body{margin:0;font-family:Mukta,system-ui,sans-serif;color:var(--tx);min-height:
 h1,h2,h3,.lg{font-family:Cinzel,Georgia,serif;color:var(--pri);margin:.2em 0}
 header{background:linear-gradient(90deg,var(--hd),var(--pri));color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid var(--acc)}
 header .lg{color:#fff;font-size:1.3rem}
-.lay{display:grid;grid-template-columns:170px minmax(0,1fr) 190px;gap:12px;padding:12px;max-width:1200px;margin:auto}
-.lay.c{grid-template-columns:170px 1fr}
+.lay,.lay.c{display:block;width:100%;max-width:none;padding:14px 20px;margin:0}
+.ads-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+.menu-btn{background:rgba(245,158,11,.14);border:1.5px solid var(--acc);color:#FDE68A;border-radius:8px;width:40px;height:38px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:0;flex-shrink:0}
+.menu-btn span{display:block;width:20px;height:2px;background:#FDE68A;border-radius:2px}
+.menu-btn:hover{background:rgba(245,158,11,.28)}
+.drawer-bg{position:fixed;inset:0;background:rgba(2,6,18,.68);z-index:40;backdrop-filter:blur(3px)}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:275px;max-width:82vw;background:#071029;border-right:2px solid var(--acc);z-index:41;padding:14px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;box-shadow:8px 0 32px rgba(0,0,0,.65)}
+:root[data-theme="light"] .drawer{background:#FFFDF8;color:#1E293B}
+.drawer-hd{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.drawer-sec{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:10px 6px 2px;font-weight:700}
+.drawer a{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;border:1px solid transparent;cursor:pointer;color:var(--tx);font-size:.92rem;text-decoration:none}
+.drawer a:hover{border-color:var(--acc);background:rgba(245,158,11,.10)}
+.drawer a.on{background:linear-gradient(135deg,#F59E0B,#D97706);color:#030816;font-weight:700}
+@media(max-width:760px){.lay,.lay.c{padding:10px}}
 nav{display:flex;flex-direction:column;gap:6px}
 nav a,.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;color:var(--tx);font:inherit;text-align:left}
 nav a.on,.btn.p{background:var(--pri);color:#fff;border-color:var(--pri)}
@@ -140,6 +152,7 @@ body.has-mini{padding-bottom:110px}
 <script src="modules/phase3-daily-festivals-darshan.js"></script>
 <script src="modules/phase4-yatra-services-journey.js"></script>
 <script src="modules/phase5-admin-cms.js"></script>
+<script src="modules/phase6-prathanai-pariharam.js"></script>
 <script>
 const KEY='templeapp_v1',$=s=>document.querySelector(s),v=id=>(document.getElementById(id)||{}).value||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -208,11 +221,12 @@ async function initServerSync(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Storage full, media not saved')}pushStateToServer()}
 function toast(m,ms){const t=$('#toast'),d=I18N[LG()];t.textContent=(d&&d[m])||m;t.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.display='none',ms||2600)}
-const S={role:'u',me:'guest',view:'home',tid:'t1',mode:{t:'login',u:'login',c:'login'},q:'',st:'',dist:'',mg:'',cal:new Date(),day:null,edit:null,modal:null,tc:false,splash:true,revRate:5,slLang:'en',slCat:'all',slDeity:'all',lr:'t',ctx:null};
+const S={role:'u',me:'guest',view:'home',tid:'t1',mode:{t:'login',u:'login',c:'login'},q:'',tt:'',st:'',dist:'',mg:'',cal:new Date(),day:null,edit:null,modal:null,tc:false,splash:true,revRate:5,slLang:'en',slCat:'all',slDeity:'all',lr:'t',ctx:null,drawer:false};
 const CATS=['Kumkum','Camphor','Incense','Flowers & Garlands','Pooja Items','Religious Books'];
 const RK=['16:30-18:00','07:30-09:00','15:00-16:30','12:00-13:30','13:30-15:00','10:30-12:00','09:00-10:30'],YM=['12:00-13:30','10:30-12:00','09:00-10:30','07:30-09:00','06:00-07:30','15:00-16:30','13:30-15:00'],KL=['15:00-16:30','13:30-15:00','12:00-13:30','10:30-12:00','09:00-10:30','07:30-09:00','06:00-07:30'],NN=['06:00-07:30','09:00-10:30','07:30-09:00','09:00-10:30','10:30-12:00','06:00-07:30','07:30-09:00'];
 const lst=()=>S.role=='t'?DB.temples:S.role=='u'?DB.users:DB.company,cur=()=>lst().find(x=>x.id==S.me)||{},tm=id=>DB.temples.find(t=>t.id==id)||{},own=()=>S.role=='c'||(S.role=='t'&&S.tid==S.me);
-function go(x){S.view=x;S.edit=null;if(S.pend){URL.revokeObjectURL(S.pend.url);S.pend=null}render()}
+function go(x){S.view=x;S.edit=null;S.drawer=false;if(S.pend){URL.revokeObjectURL(S.pend.url);S.pend=null}render();window.scrollTo({top:0,behavior:'smooth'})}
+function toggleDrawer(){S.drawer=!S.drawer;render()}
 function logout(){stopSlokaAudio();S.role='u';S.me='guest';S.view='dir';S.modal=null;render();toast('Signed out — browsing publicly')}
 function start(r,m){stopDevotionalSound();S.role=r;S.me=m.id;S.tid=r=='t'?m.id:S.tid;S.view=r=='c'?'cms':r=='t'?'prof':'home';S.modal=null;S.tc=!DB.tc[r+m.id];render()}
 function login(r){const m=(r=='t'?DB.temples:r=='u'?DB.users:DB.company).find(x=>x.u&&x.u===v(r+'u').trim()&&x.p===v(r+'p'));m?start(r,m):toast('Invalid username or password')}
@@ -231,13 +245,27 @@ function loginView(){return`<div style="text-align:right;padding:8px 16px">${lan
 function tcView(){const t={t:'Temple authorities confirm the information they publish is accurate and that they own the rights to uploaded media.',u:'Common users agree to upload only respectful, lawful photos and videos related to temples.',c:'Company users agree to handle all temple and user data confidentially.'}[S.role];
 return`<div style="text-align:right;padding:8px 16px">${langBar()}</div><div class=login style="grid-template-columns:1fr"><div class=box><h2>Terms and Conditions</h2><p>${t}</p><p>Advertisements shown are controlled by the company and limited to temple-related products. Your data is stored only to run this service.</p><label style="display:flex;gap:8px;align-items:center"><input type=checkbox id=agree style="width:auto;margin:0"> I agree to the terms and conditions</label><br><button class="btn p" onclick="if(!$('#agree').checked)return toast('Please tick the checkbox');DB.tc[S.role+S.me]=1;save();S.tc=false;render()">Done</button></div></div>`}
 function toggleThemeMode(){DB.settings.mode=(DB.settings.mode||'dark')=='dark'?'light':'dark';DB.settings.userSetMode=true;save();applyTheme();render()}
-function shell(){const me=cur(),isGuest=S.role=='u',pendN=(DB.pendingTemples||[]).length+(DB.reports||[]).length,M=S.role=='t'?[['prof','Temple Details & Timing'],['parihara','Parihara Sthalam'],['sloka','Bhakti Connect'],['news','Temple News'],['events','Events'],['cal','Festivals'],['cap','Temple Captures']]:isGuest?[['home','Home'],['dir','Explore Temples'],['parihara','Parihara Sthalam'],['sloka','Bhakti Connect'],['darshan','Darshan'],['cal','Festivals'],['yatra','Yatra Planner'],['services','Temple Services'],['journey','My Spiritual Journey'],['add','Add Temple']]:[['cms',pendN?`Admin CMS (${pendN})`:'Admin CMS'],['ct','Temple Details'],['parihara','Parihara Sthalam'],['sloka','Bhakti Connect'],['darshan','Darshan'],['cr','Crowd & Reviews'],['ce','Event Details'],['cal','Festivals'],['news','Temple News'],['cap','Temple Captures'],['add','Add Temple'],['ca','Ads Control'],['cn','Running News'],['cs','Settings']];
+function shell(){const me=cur(),isGuest=S.role=='u',pendN=(DB.pendingTemples||[]).length+(DB.reports||[]).length;
+const MG=S.role=='t'?[
+  ['Temple Management',[['prof','🛕 Temple Details & Timing'],['news','📰 Temple News'],['events','🎉 Events'],['cap','📸 Temple Captures']]],
+  ['Spiritual Hub',[['prathanai','🙏 Prathanai'],['pariharam','🪔 Pariharam'],['sloka','🎵 Bhakti Connect'],['cal','📅 Festivals']]]
+]:isGuest?[
+  ['Explore',[['home','🏠 Home'],['dir','🛕 Explore Temples'],['prathanai','🙏 Prathanai'],['pariharam','🪔 Pariharam']]],
+  ['Devotion & Travel',[['sloka','🎵 Bhakti Connect'],['darshan','📺 Darshan'],['cal','🎉 Festivals'],['yatra','🗺 Yatra Planner'],['services','🛎 Temple Services']]],
+  ['Personal & Contribute',[['journey','✨ My Spiritual Journey'],['add','➕ Add Temple']]]
+]:[
+  ['Company Admin',[['cms',pendN?`📊 Admin CMS (${pendN})`:'📊 Admin CMS'],['ct','🛕 Temple Details'],['cr','👥 Crowd & Reviews'],['add','➕ Add Temple'],['ca','📢 Ads Control'],['cn','📣 Running News'],['cs','⚙️ Settings']]],
+  ['Content Modules',[['prathanai','🙏 Prathanai'],['pariharam','🪔 Pariharam'],['sloka','🎵 Bhakti Connect'],['darshan','📺 Darshan'],['ce','🎉 Event Details'],['cal','📅 Festivals'],['news','📰 Temple News'],['cap','📸 Temple Captures']]]
+];
 const av=me.pic?`<img class=av src="${me.pic}">`:`<div class=av>${esc((me.name||me.u||'A')[0].toUpperCase())}</div>`;
 const thBtn=`<button type=button id=themeBtn class="btn s" title="Switch Astrojit Light / Dark Theme" onclick="toggleThemeMode()">${(DB.settings.mode||'dark')=='dark'?'☀️ Light':'🌙 Dark'}</button>`;
 const astroBack=`<a class="btn s" style="text-decoration:none;border-color:var(--acc)" href="https://astrojit.co.in" target=_blank rel=noopener>&larr; Astrojit.co.in</a>`;
 const authCtrl=isGuest?`<button type=button id=staffLoginBtn class="btn p s" onclick="S.lr='t';S.modal={t:'login'};render()">🔐 Temple / Admin Login</button>`:`<details class=pf><summary>${av}</summary><div class=dd><label>Change profile pic<input type=file accept="image/*" hidden onchange="pic(this)"></label><a onclick="prof()">Update profile info</a><a onclick="logout()">Log out</a></div></details>`;
-return`<header><span class=lg style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="go('dir')"><img src="${ASTRO_LOGO}" alt="Astrojit" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid var(--acc)"> ${esc(DB.settings.name)}</span><div style="display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap">${astroBack}${thBtn}${langBar()}${authCtrl}</div></header>
-<div class="lay ${S.role=='c'?'c':''}"><nav>${M.map(m=>`<a class="${S.view==m[0]?'on':''}" onclick="go('${m[0]}')">${m[1]}</a>`).join('')}</nav><main>${S.role!='c'?ticker():''}${page()}</main>${S.role!='c'?`<aside>${DB.ads.filter(a=>a.on).map(a=>`${adCard(a)}`).join('')||'<div class=ad>Ad space</div>'}</aside>`:''}</div>
+const drawerHtml=S.drawer?`<div class=drawer-bg onclick="toggleDrawer()"></div><aside class=drawer aria-label="Navigation Menu"><div class=drawer-hd><span style="display:flex;align-items:center;gap:8px;font-family:Cinzel,serif;font-weight:700;color:var(--pri)"><img src="${ASTRO_LOGO}" style="width:28px;height:28px;border-radius:50%;border:1px solid var(--acc)"> Menu</span><button type=button class="btn s" onclick="toggleDrawer()">✕</button></div>${MG.map(([sec,items])=>`<div class=drawer-sec>${sec}</div>`+items.map(m=>`<a class="${S.view==m[0]?'on':''}" onclick="go('${m[0]}')">${m[1]}</a>`).join('')).join('')}</aside>`:'';
+const adsOn=S.role!='c'?DB.ads.filter(a=>a.on):[];
+return`<header><div style="display:flex;align-items:center;gap:10px"><button type=button id=menuBtn class=menu-btn aria-label="Open menu" title="Menu" onclick="toggleDrawer()"><span></span><span></span><span></span></button><span class=lg style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="go('home')"><img src="${ASTRO_LOGO}" alt="Astrojit" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid var(--acc)"> ${esc(DB.settings.name)}</span></div><div style="display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap">${astroBack}${thBtn}${langBar()}${authCtrl}</div></header>
+${drawerHtml}
+<div class=lay><main>${S.role!='c'?ticker():''}${page()}</main>${adsOn.length?`<div class=ads-strip>${adsOn.map(a=>adCard(a)).join('')}</div>`:''}</div>
 <footer>Powered by Astrojit &amp; Jishnu Infotech <img src="${ASTRO_LOGO}" width=24 height=24 style="border-radius:50%" alt="Astrojit"></footer>${modal()}${splash()}`}
 function pic(i){const f=i.files[0];if(!f||f.size>6e5)return toast('Choose an image under 600 KB');const r=new FileReader();r.onload=()=>{cur().pic=r.result;save();render()};r.readAsDataURL(f)}
 function prof(){if(S.role=='t')return go('prof');if(S.role=='c')return toast('Company login has no profile fields');S.modal={t:'p'};render()}
@@ -249,7 +277,8 @@ function page(){const w=S.view,t=tm(S.tid),today=new Date().toISOString().slice(
 if(w=='home')return window.p3HomeView?p3HomeView():p1DirView();
 if(w=='dir')return p1DirView();
 if(w=='tdetail')return p1TempleDetailView();
-if(w=='parihara')return p1PariharaView();
+if(w=='prathanai')return window.p6PrathanaiView?p6PrathanaiView():'';
+if(w=='pariharam'||w=='parihara')return window.p6PariharamView?p6PariharamView():p1PariharaView();
 if(w=='darshan')return window.p3DarshanView?p3DarshanView():'';
 if(w=='yatra')return window.p4YatraView?p4YatraView():'';
 if(w=='services')return window.p4ServicesView?p4ServicesView():'';

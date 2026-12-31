@@ -114,7 +114,8 @@ window.p3HomeView=function(){
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn p s" onclick="go('dir')">🛕 Explore Temples</button>
-        <button class="btn s" onclick="go('parihara')">🪐 Parihara Sthalam</button>
+        <button class="btn s" onclick="go('prathanai')">🙏 Prathanai</button>
+        <button class="btn s" onclick="go('pariharam')">🪔 Pariharam</button>
         <button class="btn s" onclick="go('sloka')">🎵 Bhakti Connect</button>
         <button class="btn s" onclick="go('yatra')">🗺 Yatra Planner</button>
       </div>

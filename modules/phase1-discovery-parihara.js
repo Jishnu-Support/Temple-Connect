@@ -6,10 +6,11 @@
 (function(){
 'use strict';
 
-// --- 1. DEITY & CATEGORY ENRICHMENT ---
+// --- 1. DEITY, TEMPLE TYPE & CATEGORY ENRICHMENT ---
+const TEMPLE_TYPES=['Saivam','Vainavam','Gowmaram','Ganapatyam','Jainism','Buddham'];
 const DEITY_LIST=['Shiva','Vishnu','Amman / Devi','Murugan','Ganesha','Hanuman','Navagraha','Other'];
 const CAT_LIST=['Jyotirlinga','Shakti Peetha','Divya Desam','Arupadaiveedu','Pancha Bhoota','Char Dham','Navagraha','Historic Temple'];
-const DEITY_ICON={'Shiva':'🔱','Vishnu':'🙏','Amman / Devi':'🌺','Murugan':'🦚','Ganesha':'🐘','Hanuman':'🚩','Navagraha':'🪐','Other':'🛕'};
+const DEITY_ICON={'Shiva':'🔱','Vishnu':'🙏','Amman / Devi':'🌺','Murugan':'🦚','Ganesha':'🐘','Hanuman':'🚩','Navagraha':'🪐','Jainism':'☸️','Buddham':'☸️','Other':'🛕'};
 const DEITY_GRAD={
   'Shiva':'linear-gradient(135deg,#122b57,#263b73)',
   'Vishnu':'linear-gradient(135deg,#0f2a54,#1e467a)',
@@ -156,11 +157,45 @@ function ensureAstroPariharaTemples(){
   });
 }
 
+function inferTempleType(t){
+  if(t.templeType)return t.templeType;
+  const s=(t.name+' '+(t.history||'')+' '+(t.deity||'')).toLowerCase();
+  if(/jain|digamber|tirthankara|gommateshwara|dilwara|ranakpur|palitana|trilokyanatha|sambhavnath/.test(s))return'Jainism';
+  if(/buddh|mahabodhi|sarnath|sanchi|monastery|vihara|stupa|namdroling|rumtek|tawang/.test(s))return'Buddham';
+  if(t.deity==='Murugan')return'Gowmaram';
+  if(t.deity==='Ganesha')return'Ganapatyam';
+  if(t.deity==='Vishnu'||t.deity==='Hanuman')return'Vainavam';
+  if(t.deity==='Shiva'||t.deity==='Navagraha')return'Saivam';
+  return'Saivam';
+}
+
+function ensureJainBuddhaTemples(){
+  const extra=[
+    {id:'jn1',slug:'shravanabelagola-jain',name:'Shravanabelagola Gommateshwara Temple',city:'Shravanabelagola',district:'Hassan',state:'Karnataka',pin:'573135',lat:12.8576,lng:76.4883,deity:'Jainism',templeType:'Jainism',category:'Historic Temple',timing:'6:30 AM - 11:30 AM, 3:30 PM - 6:30 PM',specialEvent:'Mahamastakabhisheka',bigEvents:'Mahamastakabhisheka (once in 12 years), Mahavir Jayanti',history:'Historic 10th-century Jain pilgrimage site atop Vindhyagiri Hill housing the iconic 57-foot monolithic statue of Lord Bahubali (Gommateshwara).'},
+    {id:'jn2',slug:'dilwara-jain-temples',name:'Dilwara Jain Temples',city:'Mount Abu',district:'Sirohi',state:'Rajasthan',pin:'307501',lat:24.6093,lng:72.7231,deity:'Jainism',templeType:'Jainism',category:'Historic Temple',timing:'12:00 PM - 5:00 PM (Visitors), 6:00 AM - 12:00 PM (Devotees)',specialEvent:'Mahavir Jayanti & Paryushan',bigEvents:'Paryushan Parva, Mahavir Jayanti',history:'11th–13th century marble Jain temples renowned worldwide for breathtaking hand-carved ceilings, pillars and shrines of the Tirthankaras.'},
+    {id:'jn3',slug:'ranakpur-jain-temple',name:'Ranakpur Chaumukha Jain Temple',city:'Ranakpur',district:'Pali',state:'Rajasthan',pin:'306702',lat:25.1157,lng:73.4730,deity:'Jainism',templeType:'Jainism',category:'Historic Temple',timing:'12:00 PM - 5:00 PM',specialEvent:'Paryushan Parva',bigEvents:'Paryushan, Mahavir Jayanti',history:'15th-century four-faced white marble Jain temple dedicated to Tirthankara Rishabhanatha featuring 1,444 uniquely carved marble pillars.'},
+    {id:'jn4',slug:'palitana-shatrunjaya',name:'Palitana Shatrunjaya Jain Temples',city:'Palitana',district:'Bhavnagar',state:'Gujarat',pin:'364270',lat:21.5015,lng:71.8124,deity:'Jainism',templeType:'Jainism',category:'Historic Temple',timing:'6:00 AM - 6:00 PM',specialEvent:'Kartik Purnima & Phagun Sud 13',bigEvents:'Kartik Purnima Yatra, Chha Gau Yatra',history:'Sacred hilltop complex of over 800 marble Jain temples atop Shatrunjaya Hills, one of the holiest Jain pilgrimage destinations.'},
+    {id:'jn5',slug:'trilokyanatha-kanchipuram',name:'Trilokyanatha Jain Temple (Thiruparuthikundram)',city:'Kanchipuram',district:'Kanchipuram',state:'Tamil Nadu',pin:'631501',lat:12.8492,lng:79.6737,deity:'Jainism',templeType:'Jainism',category:'Historic Temple',timing:'7:00 AM - 12:00 PM, 4:00 PM - 7:30 PM',specialEvent:'Mahavir Jayanti',bigEvents:'Mahavir Jayanti, Annual Brahmotsavam',history:'8th-century Pallava and Chola era Digambara Jain temple in Kanchipuram dedicated to Tirthankara Vardhamana Mahavira, known for ancient mural paintings.'},
+    {id:'bd1',slug:'mahabodhi-bodh-gaya',name:'Mahabodhi Temple (Bodh Gaya)',city:'Bodh Gaya',district:'Gaya',state:'Bihar',pin:'824231',lat:24.6959,lng:84.9914,deity:'Buddham',templeType:'Buddham',category:'Historic Temple',timing:'5:00 AM - 9:00 PM',specialEvent:'Buddha Purnima',bigEvents:'Buddha Purnima (Vesak), Kagyu Monlam',history:'UNESCO World Heritage Buddhist shrine marking the sacred Bodhi Tree where Gautama Buddha attained Enlightenment.'},
+    {id:'bd2',slug:'sarnath-mulagandha-vihara',name:'Mulagandha Kuti Vihara (Sarnath)',city:'Sarnath',district:'Varanasi',state:'Uttar Pradesh',pin:'221007',lat:25.3811,lng:83.0214,deity:'Buddham',templeType:'Buddham',category:'Historic Temple',timing:'6:00 AM - 6:00 PM',specialEvent:'Buddha Purnima & Kartik Purnima',bigEvents:'Buddha Purnima, Dhamek Stupa Chanting',history:'Sacred Buddhist temple in Sarnath where Lord Buddha delivered His first sermon (Dhammacakkappavattana Sutta) after enlightenment.'},
+    {id:'bd3',slug:'sanchi-stupa',name:'Great Stupa of Sanchi',city:'Sanchi',district:'Raisen',state:'Madhya Pradesh',pin:'464661',lat:23.4793,lng:77.7398,deity:'Buddham',templeType:'Buddham',category:'Historic Temple',timing:'6:30 AM - 6:30 PM',specialEvent:'Chetiyagiri Vihara Festival',bigEvents:'Buddha Purnima, Annual Relic Exhibition (Nov)',history:'3rd-century BCE UNESCO World Heritage Buddhist stupa commissioned by Emperor Ashoka, renowned for its intricately sculpted torana gateways.'},
+    {id:'bd4',slug:'namdroling-bylakuppe',name:'Namdroling Monastery (Golden Temple)',city:'Bylakuppe',district:'Mysuru',state:'Karnataka',pin:'571104',lat:12.4302,lng:75.9688,deity:'Buddham',templeType:'Buddham',category:'Historic Temple',timing:'7:00 AM - 8:00 PM',specialEvent:'Losar & Buddha Purnima',bigEvents:'Losar (Tibetan New Year), Buddha Purnima',history:'Serene Buddhist monastery in Karnataka housing towering 40-foot golden statues of Shakyamuni Buddha, Padmasambhava and Amitayus.'},
+    {id:'bd5',slug:'tawang-monastery',name:'Tawang Monastery (Galden Namgey Lhatse)',city:'Tawang',district:'Tawang',state:'Arunachal Pradesh',pin:'790104',lat:27.5861,lng:91.8594,deity:'Buddham',templeType:'Buddham',category:'Historic Temple',timing:'7:00 AM - 7:00 PM',specialEvent:'Torgya & Losar Festival',bigEvents:'Torgya Festival, Buddha Purnima, Losar',history:'17th-century Himalayan Buddhist monastery — the largest in India — overlooking the scenic Tawang Valley.'}
+  ];
+  extra.forEach(x=>{
+    if(!DB.temples.some(t=>t.id==x.id||t.slug==x.slug)){
+      DB.temples.push({taluk:x.city,address:x.city+', '+x.district+', '+x.state,u:null,p:null,contact:'',priest:'Temple / Vihara Caretaker',mgmt:'Trust',mgmtName:x.name+' Trust',news:'',ticket:'Free Entry / Darshan',addedBy:'All-India Sacred Temples',verified:true,...x});
+    }
+  });
+}
+
 function enrichTempleMeta(){
   if(typeof DB==='undefined'||!DB.temples)return;
   ensureAstroPariharaTemples();
+  ensureJainBuddhaTemples();
   DB.temples.forEach(t=>{
     t.deity=inferDeity(t);
+    t.templeType=inferTempleType(t);
     t.category=inferCategory(t);
     if(!t.speciality)t.speciality=t.specialEvent||t.category;
     if(!t.architecture){
@@ -346,7 +381,7 @@ function templeCardHtml(t){
     </div>
     <h3 style="font-size:1rem;margin-top:8px">${esc(t.name)}</h3>
     <div style="font-size:.86rem">${esc(t.city)}, ${esc(t.district)}</div>
-    <div style="color:var(--mut);font-size:.78rem">${esc(t.state||'Tamil Nadu')} · ${esc(t.deity||'Hindu')}</div>
+    <div style="color:var(--mut);font-size:.78rem">${esc(t.state||'Tamil Nadu')} · ${esc(t.templeType||t.deity||'Saivam')}</div>
     <div style="color:var(--acc);font-size:.78rem;margin-top:3px">✨ ${esc(t.speciality||t.specialEvent||'-')}</div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px"><span class=tag>${esc(t.mgmt)}</span>${cr}${rt}</div>
   </div>`;
@@ -355,13 +390,13 @@ function templeCardHtml(t){
 function getFilteredTemples(){
   const q=(S.q||'').toLowerCase().trim();
   let L=DB.temples.filter(t=>
+    (!S.tt||t.templeType==S.tt)&&
     (!S.st||(t.state||'Tamil Nadu')==S.st)&&
     (!S.dist||t.district==S.dist)&&
-    (!S.mg||t.mgmt==S.mg)&&
     (!S.deity||t.deity==S.deity)&&
     (!S.cat||t.category==S.cat)&&
     (!S.favOnly||isFav(t.id))&&
-    (!q||[t.name,t.deity,t.category,t.city,t.district,t.state,t.priest,t.pin,t.speciality,t.specialEvent].join(' ').toLowerCase().includes(q))
+    (!q||[t.name,t.templeType,t.deity,t.category,t.city,t.district,t.state,t.priest,t.pin,t.speciality,t.specialEvent].join(' ').toLowerCase().includes(q))
   );
   if(S.sort=='az')L=[...L].sort((a,b)=>a.name.localeCompare(b.name));
   else if(S.sort=='rating')L=[...L].sort((a,b)=>((avgRating(b)||{avg:0}).avg)-((avgRating(a)||{avg:0}).avg));
@@ -371,9 +406,9 @@ function getFilteredTemples(){
 
 window.p1Cards=function(){
   const L=getFilteredTemples(),lim=S.dirLim||18,slice=L.slice(0,lim);
-  if(!L.length)return'<div class=box style="text-align:center;padding:24px"><p>No matching Hindu temples found.</p><button class="btn s" onclick="S.q=\'\';S.st=\'\';S.dist=\'\';S.mg=\'\';S.deity=\'\';S.cat=\'\';S.favOnly=false;render()">Reset all filters</button></div>';
+  if(!L.length)return'<div class=box style="text-align:center;padding:24px"><p>No matching temples found.</p><button class="btn s" onclick="S.q=\'\';S.tt=\'\';S.st=\'\';S.dist=\'\';S.deity=\'\';S.cat=\'\';S.favOnly=false;render()">Reset all filters</button></div>';
   return`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0">
-    <span style="font-size:.84rem;color:var(--mut)">Showing <b>${slice.length}</b> of <b>${L.length}</b> Hindu temples</span>
+    <span style="font-size:.84rem;color:var(--mut)">Showing <b>${slice.length}</b> of <b>${L.length}</b> temples</span>
     <div style="display:flex;gap:6px;align-items:center">
       <button type=button class="btn s ${S.favOnly?'p':''}" onclick="S.favOnly=!S.favOnly;S.dirLim=18;render()">❤️ Favourites (${getFavs().length})</button>
       <select style="width:auto;margin:0;padding:4px 8px;font-size:.82rem" onchange="S.sort=this.value;$('#list').innerHTML=p1Cards()">
@@ -394,9 +429,9 @@ function featuredStrip(){
   return`<div class=box style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
       <h3 style="margin:0;font-size:1.05rem">✨ Featured Pilgrimage Destinations</h3>
-      <button type=button class="btn s" onclick="go('parihara')">🪐 Explore Parihara Sthalams &rarr;</button>
+      <div style="display:flex;gap:6px"><button type=button class="btn s" onclick="go('prathanai')">🙏 Prathanai</button><button type=button class="btn p s" onclick="go('pariharam')">🪔 Pariharam &rarr;</button></div>
     </div>
-    <div class=p1-strip>${F.map(t=>`<div class=p1-feat onclick="openTempleDetail('${t.id}')"><div style="font-size:1.2rem">${DEITY_ICON[t.deity]||'🛕'}</div><b style="font-size:.86rem">${esc(t.name)}</b><small style="color:var(--mut)">${esc(t.city)}, ${esc(t.state)}</small><span class=p1-bcat style="align-self:flex-start;margin-top:4px">${esc(t.category)}</span></div>`).join('')}</div>
+    <div class=p1-strip>${F.map(t=>`<div class=p1-feat onclick="openTempleDetail('${t.id}')"><div style="font-size:1.2rem">${DEITY_ICON[t.deity]||'🛕'}</div><b style="font-size:.86rem">${esc(t.name)}</b><small style="color:var(--mut)">${esc(t.city)}, ${esc(t.state)}</small><span class=p1-bcat style="align-self:flex-start;margin-top:4px">${esc(t.templeType||t.category)}</span></div>`).join('')}</div>
   </div>`;
 }
 
@@ -405,16 +440,16 @@ window.p1DirView=function(){
   const ds=[...new Set(DB.temples.filter(t=>!S.st||(t.state||'Tamil Nadu')==S.st).map(t=>t.district))].sort();
   return featuredStrip()+nearBox()+`
     <div class=box style="margin-bottom:10px">
-      <input id=dirSearch placeholder="Search temple, deity, state, district, city, category or pincode..." value="${esc(S.q)}" oninput="S.q=this.value;S.dirLim=18;$('#list').innerHTML=p1Cards()">
-      <div class=p1-pills>
+      <input id=dirSearch placeholder="Search temple, type (Saivam, Vainavam...), deity, state, district, city or pincode..." value="${esc(S.q)}" oninput="S.q=this.value;S.dirLim=18;$('#list').innerHTML=p1Cards()">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px">
+        <div><label style="font-size:.78rem">Temple Type</label><select id=ttSel style="margin:2px 0 0" onchange="S.tt=this.value;S.dirLim=18;$('#list').innerHTML=p1Cards()"><option value="">All Temple Types</option>${TEMPLE_TYPES.map(x=>`<option value="${x}" ${S.tt==x?'selected':''}>${x}</option>`).join('')}</select></div>
+        <div><label style="font-size:.78rem">State</label><select style="margin:2px 0 0" onchange="S.st=this.value;S.dist='';S.dirLim=18;render()"><option value="">All states (${sts.length})</option>${sts.map(s=>`<option ${s==S.st?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+        <div><label style="font-size:.78rem">District</label><select style="margin:2px 0 0" onchange="S.dist=this.value;S.dirLim=18;$('#list').innerHTML=p1Cards()"><option value="">All districts</option>${ds.map(d=>`<option ${d==S.dist?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
+        <div><label style="font-size:.78rem">Category</label><select style="margin:2px 0 0" onchange="S.cat=this.value;S.dirLim=18;$('#list').innerHTML=p1Cards()"><option value="">All categories</option>${CAT_LIST.map(c=>`<option ${c==S.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      </div>
+      <div class=p1-pills style="margin-top:8px">
         <button type=button class="btn s ${!S.deity?'p':''}" onclick="S.deity='';S.dirLim=18;render()">All Deities</button>
         ${DEITY_LIST.map(d=>`<button type=button class="btn s ${S.deity==d?'p':''}" onclick="S.deity='${d}';S.dirLim=18;render()">${DEITY_ICON[d]} ${d}</button>`).join('')}
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <select style="flex:1;min-width:140px" onchange="S.st=this.value;S.dist='';S.dirLim=18;render()"><option value="">All states (${sts.length})</option>${sts.map(s=>`<option ${s==S.st?'selected':''}>${esc(s)}</option>`).join('')}</select>
-        <select style="flex:1;min-width:140px" onchange="S.dist=this.value;S.dirLim=18;$('#list').innerHTML=p1Cards()"><option value="">All districts</option>${ds.map(d=>`<option ${d==S.dist?'selected':''}>${esc(d)}</option>`).join('')}</select>
-        <select style="flex:1;min-width:140px" onchange="S.cat=this.value;S.dirLim=18;$('#list').innerHTML=p1Cards()"><option value="">All categories</option>${CAT_LIST.map(c=>`<option ${c==S.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
-        <select style="flex:1;min-width:120px" onchange="S.mg=this.value;S.dirLim=18;$('#list').innerHTML=p1Cards()"><option value="">All types</option>${['Common','Trust','Community'].map(d=>`<option ${d==S.mg?'selected':''}>${d}</option>`).join('')}</select>
       </div>
     </div>
     <div id=list>${p1Cards()}</div>`;
